@@ -30,7 +30,7 @@ static void setChannelColor(LevelEditorLayer* lel, int channel, ccColor3B color)
     if (action) action->m_color = color;
 }
 
-class HelperPopup : public geode::Popup<> {
+class HelperPopup : public Popup {
 protected:
     TextInput* m_input = nullptr;
     ButtonSprite* m_styleSpr = nullptr;
@@ -38,11 +38,18 @@ protected:
     int m_col[2] = {5, 7};
     bool m_neon = true;
 
-    bool setup() override {
+    bool init() {
+        if (!Popup::init(360.f, 220.f)) return false;
+
         this->setTitle("Level Helper");
 
         auto size = m_mainLayer->getContentSize();
         float midY = size.height / 2.f;
+
+        // Своё меню для кнопок
+        auto menu = CCMenu::create();
+        menu->setPosition({0.f, 0.f});
+        m_mainLayer->addChild(menu);
 
         // Группа объектов
         auto groupLabel = CCLabelBMFont::create("Group:", "bigFont.fnt");
@@ -65,7 +72,7 @@ protected:
             auto btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(HelperPopup::onSwatch));
             btn->setTag(i);
             btn->setPosition({35.f + i * 38.f, midY - 5.f});
-            m_buttonMenu->addChild(btn);
+            menu->addChild(btn);
         }
 
         // Центр: надпись Basic Decor
@@ -78,13 +85,13 @@ protected:
         m_styleSpr = ButtonSprite::create("Neon", 70, true, "goldFont.fnt", "GJ_button_04.png", 30.f, 0.6f);
         auto styleBtn = CCMenuItemSpriteExtra::create(m_styleSpr, this, menu_selector(HelperPopup::onStyle));
         styleBtn->setPosition({310.f, midY - 5.f});
-        m_buttonMenu->addChild(styleBtn);
+        menu->addChild(styleBtn);
 
         // Кнопка применить
         auto applySpr = ButtonSprite::create("Apply");
         auto applyBtn = CCMenuItemSpriteExtra::create(applySpr, this, menu_selector(HelperPopup::onApply));
         applyBtn->setPosition({size.width / 2.f, 38.f});
-        m_buttonMenu->addChild(applyBtn);
+        menu->addChild(applyBtn);
 
         return true;
     }
@@ -110,11 +117,9 @@ protected:
             return;
         }
 
-        // Цвета каналов
         setChannelColor(lel, CHANNEL_MAIN, PALETTE[m_col[0]]);
         setChannelColor(lel, CHANNEL_SECOND, PALETTE[m_col[1]]);
 
-        // Собираем объекты группы (копия списка, чтобы безопасно добавлять новые)
         std::vector<GameObject*> targets;
         for (auto obj : CCArrayExt<GameObject*>(lel->m_objects)) {
             if (inGroup(obj, group)) targets.push_back(obj);
@@ -129,7 +134,6 @@ protected:
             if (obj->m_baseColor) obj->m_baseColor->m_colorID = CHANNEL_MAIN;
             if (obj->m_detailColor) obj->m_detailColor->m_colorID = CHANNEL_SECOND;
 
-            // Neon: добавляем увеличенную копию-свечение во втором цвете
             if (m_neon) {
                 auto glow = lel->createObject(obj->m_objectID, obj->getPosition(), false);
                 if (glow) {
@@ -143,13 +147,13 @@ protected:
         }
 
         Notification::create("Done: " + std::to_string(targets.size()) + " objects", NotificationIcon::Success)->show();
-        this->onClose(nullptr);
+        this->removeFromParentAndCleanup(true);
     }
 
 public:
     static HelperPopup* create() {
         auto ret = new HelperPopup();
-        if (ret->initAnchored(360.f, 220.f)) {
+        if (ret->init()) {
             ret->autorelease();
             return ret;
         }
