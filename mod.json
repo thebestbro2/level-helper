@@ -1,16 +1,16 @@
 {
-	"geode": "{{ geode }}",
+	"geode": "5.8.2",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "{{ id }}",
-	"name": "{{ name }}",
-	"version": "{{ version }}",
-	"developer": "{{ developer }}",
-	"description": "{{ description }}",
+	"id": "thebestbro2.levelhelper",
+	"name": "Level Helper",
+	"version": "v1.0.0",
+	"developer": "thebestbro2",
+	"description": "Tools for level creators: quick decor with two colors, Neon and Layout styles.",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3"
 	}
