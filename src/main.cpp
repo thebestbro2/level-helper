@@ -23,11 +23,10 @@ static bool inGroup(GameObject* obj, int group) {
     return false;
 }
 
-static void setChannelColor(LevelEditorLayer* lel, int channel, ccColor3B color) {
-    auto em = lel->m_effectManager;
-    if (!em) return;
-    auto action = em->getColorAction(channel);
-    if (action) action->m_color = color;
+// Создаёт Color Trigger (ID 899), который красит канал в нужный цвет
+static void addColorTrigger(LevelEditorLayer* lel, int channel, ccColor3B c, float x, float y) {
+    auto str = fmt::format("1,899,2,{},3,{},7,{},8,{},9,{},10,0,23,{}", x, y, c.r, c.g, c.b, channel);
+    lel->createObjectsFromString(str, true, true);
 }
 
 class HelperPopup : public Popup {
@@ -117,9 +116,6 @@ protected:
             return;
         }
 
-        setChannelColor(lel, CHANNEL_MAIN, PALETTE[m_col[0]]);
-        setChannelColor(lel, CHANNEL_SECOND, PALETTE[m_col[1]]);
-
         std::vector<GameObject*> targets;
         for (auto obj : CCArrayExt<GameObject*>(lel->m_objects)) {
             if (inGroup(obj, group)) targets.push_back(obj);
@@ -130,6 +126,16 @@ protected:
             return;
         }
 
+        // Цветовые триггеры ставим левее самого левого объекта группы
+        float minX = targets[0]->getPositionX();
+        float topY = targets[0]->getPositionY();
+        for (auto obj : targets) {
+            if (obj->getPositionX() < minX) minX = obj->getPositionX();
+            if (obj->getPositionY() > topY) topY = obj->getPositionY();
+        }
+        addColorTrigger(lel, CHANNEL_MAIN, PALETTE[m_col[0]], minX - 30.f, topY + 60.f);
+        addColorTrigger(lel, CHANNEL_SECOND, PALETTE[m_col[1]], minX - 30.f, topY + 90.f);
+
         for (auto obj : targets) {
             if (obj->m_baseColor) obj->m_baseColor->m_colorID = CHANNEL_MAIN;
             if (obj->m_detailColor) obj->m_detailColor->m_colorID = CHANNEL_SECOND;
@@ -138,6 +144,7 @@ protected:
                 auto glow = lel->createObject(obj->m_objectID, obj->getPosition(), false);
                 if (glow) {
                     glow->setRotation(obj->getRotation());
+                    glow->m_zOrder = obj->m_zOrder - 1;
                     glow->updateCustomScaleX(obj->m_scaleX * 1.25f);
                     glow->updateCustomScaleY(obj->m_scaleY * 1.25f);
                     if (glow->m_baseColor) glow->m_baseColor->m_colorID = CHANNEL_SECOND;
